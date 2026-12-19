@@ -11,20 +11,32 @@ https://github.com/user-attachments/assets/8c99414c-5af2-40a1-bf6e-dfb3cdf71729
 - Potentiometer: scrolls entry down / up
 - Distance sensor: finger placement within 5 cm toggles the display between Entry mode and View mode
 
+#### Entry mode
+Displays one location entry at a time, which may include multiple types of fruit. For each fruit, displays name, scientific name, and notes (if available). If total entries exceed screen height, the potentiometer can be used to scroll down.
+
+#### View mode
+Displays pixel art drawing (!) of the first fruit entry for that location. Only a select number of fruits have associated pixel art, so this may not display for every entry.
+
 
 Requirements
 ---
 **Software:**
-- Arduino 2.3.10 (may support lower)
-  - TFT_eSPI library by Bodmer
-  - [ESP 32 library](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html)
 - TTGO T-Display driver [(CHXXX)](https://www.wch-ic.com/downloads/CH34XSER_MAC_ZIP.html)
+- Arduino 2.3.10 (may support lower)
+  - [ESP 32 library](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html)
+  - TFT_eSPI library by Bodmer
+  - ESP32Servo library by Kevin Harrington
+  - TinyGPSPlus library by Mikal Hart
+  - WifiLocation library by Germán Martín
 - Onshape (or other CAD software)
 
 **Hardware:**
 - LILYGO ESP32 TTGO T-Display, with headers soldered
 - Servo motor (SG90 microservo)
-- Assorted wires
+- ELEGOO HC-SR04 Ultrasonic Distance Sensor
+- Potentiometer
+- Breadboard
+- Jumper cables and wires
 
 
 Modeling
@@ -38,29 +50,28 @@ The servo horn was custom modeled, based off of the servo horn from Lab 4. I alt
 
 Wiring
 ---
-The servo motor is wired directly to the ESP32 headers as follows -- notice that they do not follow the exact order of the wires preattached to the microservo.
-
-- `GND` (brown) to `G`
-- `5V` (red) to `5V`
-- `Signal (PWM)` (orange) to Pin `27`
+- Servo motor:
+  - `GND` (brown) to `G`
+  - `5V` (red) to `5V`
+  - `Signal (PWM)` (orange) to Pin `27`
 
 <img width="806" height="604" alt="wiring" src="https://github.com/user-attachments/assets/70592653-1547-4e7d-9f83-38228ca448d6" />
 
 
 Setup
 ---
-1) Download both .STL files from `/CAD` and print
-2) Attach servo horn to the top of the servo motor
-3) Assemble both servo motor and ESP32 board inside of the printed enclosure
-4) ``git clone`` this repo and open ``falling-fruit-finder.ino`` in Arduino
-5) Edit lines 8 and 9 in ``falling-fruit-finder.ino`` to include your own WiFi credentials in the two strings
+1) ``git clone`` this repo and open ``falling-fruit-forager.ino`` in Arduino
+2) Install any library dependencies listed above
+3) Obtain an API key from the Google Maps Geolocation API by following the steps [here](https://developers.google.com/maps/documentation/geolocation/intro)
+4) Edit line 21 in ``falling-fruit-forager.ino`` to include your own Google Maps API key
+5) Edit lines 8 and 9 in ``falling-fruit-forager.ino`` to include your own WiFi credentials in the two strings
 
 
 <img width="284" height="180" alt="credentials" src="https://github.com/user-attachments/assets/6290ea1b-22cf-4cdc-b377-3821f7ac7a19" />
 
 
    
-6) Compile and upload ``falling-fruit-finder.ino`` to the ESP32!
+6) Compile and upload ``falling-fruit-forager.ino`` to the ESP32!
 
 
 
