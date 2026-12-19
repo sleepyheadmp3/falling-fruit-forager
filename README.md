@@ -1,6 +1,6 @@
 # Falling Fruit forager
 
-This forager is an extension of the Falling Fruit finder and a physical interface for [Falling Fruit](https://fallingfruit.org), a collaborative map platform displaying locations of edible plants and free food in publicly accessible spaces. The ESP32 fetches location and distance data from the [Falling Fruit API](https://petstore.swagger.io/?url=https://fallingfruit.org/api/0.3/openapi.yml#/) and displays information about the nearest entries to the user, relative to the user's location. A SG90 servo motor then turns the servo horn to point to the corresponding cardinal direction that the plant is in. Newly, waving your finger in front of an ultrasonic distance sensor toggles the display between Entry mode and View mode.
+This forager is an extension of the Falling Fruit finder and a physical interface for [Falling Fruit](https://fallingfruit.org), a collaborative map platform displaying locations of edible plants and free food in publicly accessible spaces. The ESP32 fetches location and distance data from the [Falling Fruit API](https://petstore.swagger.io/?url=https://fallingfruit.org/api/0.3/openapi.yml#/) and displays information about the nearest entries to the user, relative to the user's location. A SG90 servo motor then turns the servo horn to point to the corresponding cardinal direction that the plant is in. Newly, waving your hand in front of an ultrasonic distance sensor toggles the display between Entry mode and View mode.
 
 https://github.com/user-attachments/assets/8c99414c-5af2-40a1-bf6e-dfb3cdf71729
 
@@ -9,10 +9,10 @@ https://github.com/user-attachments/assets/8c99414c-5af2-40a1-bf6e-dfb3cdf71729
 - Left / lower button (GPIO0): shows next entry (ordered in increasing physical distance from the user)
 - Right / upper button (GPIO35): shows previous entry
 - Potentiometer: scrolls entry down / up
-- Distance sensor: finger placement within 5 cm toggles the display between Entry mode and View mode
+- Distance sensor: waving a hand within 10 cm toggles the display between Entry mode and View mode
 
 #### Entry mode
-Displays one location entry at a time, which may include multiple types of fruit. For each fruit, displays name, scientific name, and notes (if available). If total entries exceed screen height, the potentiometer can be used to scroll down.
+Displays one location entry at a time, which may include multiple types of fruit. For each fruit, displays name, scientific name, and notes (if available). If the entries cannot all fit on the screen at once, the potentiometer can be used to scroll down.
 
 #### View mode
 Displays pixel art drawing (!) of the first fruit entry for that location. Only a select number of fruits have associated pixel art, so this may not display for every entry.
@@ -39,7 +39,7 @@ Requirements
 - Jumper cables and wires
 
 
-Modeling
+Enclosure
 ---
 The servo horn was custom modeled, based off of the servo horn from Lab 4. I altered the design in Onshape to make the arrow longer and more stylized, similar to the directional arrows beneath weather vanes (primarily for aesthetic appeal). The 3D model for the enclosure was pre-provided. For the decoration, I used acrylic paint and drew inspiration from the many gingko tree entries near my own location.
 

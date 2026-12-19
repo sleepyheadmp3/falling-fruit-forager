@@ -6,15 +6,18 @@
 #include <ESP32Servo.h>
 #include <Arduino.h>
 #include <WifiLocation.h>
+#include "SR04.h"
 
-const char* ssid = "";
-const char* password = "";
-const char* googleApiKey = "";
+const char* ssid = "NetSafe6868";
+const char* password = "huskysparrow268";
+const char* googleApiKey = "AIzaSyA0YYiX6SpdqppGV8XaLO8SP8j2BMuHOrQ";
 
 #define BUTTON_LEFT 0
 #define BUTTON_RIGHT 35
 #define PIN_SG90 2
 #define POT_PIN 36
+#define TRIG_PIN 33
+#define ECHO_PIN 38
 
 #define PWM_FREQ_HZ   50 // PWM signal frequency required for sg90 servos
 #define PULSE_MIN_US  500 
@@ -23,10 +26,13 @@ const char* googleApiKey = "";
 
 volatile bool leftButtonPressed = false;
 volatile bool rightButtonPressed = false;
+bool isView;
 double lat;
 double lng;
 double acc;
 int curr = 0;
+String currType = "";
+long lastDist;
 JSONVar responseJSON;
 
 // stored scroll states
@@ -39,6 +45,18 @@ TFT_eSPI tft = TFT_eSPI();
 HTTPClient http;
 Servo servo;
 WifiLocation location (googleApiKey);
+SR04 sr04 = SR04(ECHO_PIN,TRIG_PIN);
+
+const String presetImgs[10] = {"Rosemary",
+                              "Japanese wineberry",
+                              "Autumn-olive",
+                              "eastern American black walnut",
+                              "paw-paw",
+                              "Blueberry",
+                              "hairy mountain mint",
+                              "Blackberry",
+                              "Dewberry",
+                              "Black raspberry"};
 
 
 void setup() {
@@ -118,6 +136,8 @@ void setup() {
     http.end();
     Serial.println("GET failed!");
   }
+
+  isView = false;
 }
 
 
@@ -191,6 +211,10 @@ void fetchEntry(int index) {
     String scientific_name = String(types[i]["scientific_names"][0]);
     String notes = String(types[i]["notes"]);
 
+    if (i == 0) {
+      currType = name;
+    }
+
     tft.setTextColor(TFT_WHITE);
     tft.setTextSize(2);
     tft.println(name + "!");
@@ -221,6 +245,38 @@ void fetchEntry(int index) {
   cachedFooter = printed;
   contentHeight = tft.getCursorY();
   lastScrollY = 0;
+}
+
+
+// in view mode, displays pixel art of the first fruit @ that location
+void displaySprite(String type) {
+  bool hasPreset = false;
+  for (int i = 0; i < 10; i++) {
+    if (type == presetImgs[i]) {
+      hasPreset = true;
+    }
+  }
+
+  tft.fillScreen(TFT_BLACK);
+  tft.setTextSize(2);
+  tft.setTextColor(TFT_ORANGE);
+
+  if (hasPreset) {
+    tft.setCursor(0, 0);
+    tft.println("wow!");
+    tft.print("a ");
+    tft.setTextColor(TFT_WHITE);
+    tft.println(type + "!");
+    // display pixel img
+
+
+
+  }
+  else {
+    tft.setCursor(0, tft.height() / 2 - 10);
+    tft.println("no image available");
+    tft.print(":(");
+  }
 }
 
 
@@ -268,7 +324,7 @@ void scroll(int potVal) {
   // filter ADC noise
   smoothed = smoothed * 0.8f + potVal * 0.2f;
 
-  // preset to 100 pot values / step
+  // preset to 100 pot values per step
   int step = (int)smoothed / 100;
   if (step == lastStep) {
     return;
@@ -282,7 +338,7 @@ void scroll(int potVal) {
     return;
   }
 
-  // preset to 8 pixels / step
+  // preset to 8 pixel shift per step
   int newScroll = constrain(lastScrollY + d * 8, 0, maxScroll);
   if (newScroll != lastScrollY) {
     drawEntryScrolled(newScroll);
@@ -301,28 +357,42 @@ void pressedRightButton() {
 }
 
 
-void loop() {      
-  if (leftButtonPressed) {
-    curr = (curr - 1 + responseJSON.length()) % responseJSON.length();
-    fetchEntry(curr);
-    delay(250);
-    leftButtonPressed = false;
+void loop() {     
+  long sensorDist = sr04.Distance();
+  long diff = lastDist - sensorDist;
+
+  // toggle mode only when obj enters close range
+  // diff > 0 (+10 buffer) only when sensorDist < lastDist
+  if (sensorDist <= 10 && diff > 10) {
+    isView = !isView;
+    if (isView) {
+      displaySprite(currType);
+    }
+    else {
+      fetchEntry(curr);
+    }
   }
 
-  if (rightButtonPressed) {
-    curr = (curr + 1 + responseJSON.length()) % responseJSON.length();
-    fetchEntry(curr);
-    delay(250);
-    rightButtonPressed = false;
+  if (!isView) {
+    // entry state
+    if (leftButtonPressed) {
+      curr = (curr - 1 + responseJSON.length()) % responseJSON.length();
+      fetchEntry(curr);
+      delay(250);
+      leftButtonPressed = false;
+    }
+
+    if (rightButtonPressed) {
+      curr = (curr + 1 + responseJSON.length()) % responseJSON.length();
+      fetchEntry(curr);
+      delay(250);
+      rightButtonPressed = false;
+    }
+
+    int potVal = analogRead(POT_PIN);
+    scroll(potVal);
   }
 
-  // TODO: pot scroll functionality
-  // if (change in potVal), then scroll screen down or up accordingly
-  // pot values: [0, 4095]
-  int potVal = analogRead(POT_PIN);
-  scroll(potVal);
-
-  // TODO: ultrasonic distance sensor functionality
-  // if detected within < 5 cm range, switch to view mode
-
+  lastDist = sensorDist;
+  delay(100);
 }
