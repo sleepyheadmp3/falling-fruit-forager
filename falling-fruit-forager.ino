@@ -28,6 +28,12 @@ double acc;
 int curr = 0;
 JSONVar responseJSON;
 
+// stored scroll states
+JSONVar cachedTypes;
+String cachedFooter;
+int contentHeight = 0;
+int lastScrollY = 0;
+
 TFT_eSPI tft = TFT_eSPI();
 HTTPClient http;
 Servo servo;
@@ -60,6 +66,8 @@ void setup() {
 
   if (WiFi.status() == WL_CONNECTED) {
     // TODO: get gps location
+    lat = 40.810586;
+    lng = -73.962157;
 
     // get location list from API
     String loc_url = "https://fallingfruit.org/api/0.3/locations";
@@ -168,6 +176,70 @@ void fetchEntry(int index) {
 
   // move servo motor according to direction
   servo.write(angles[direction]);
+
+  // cache current screen
+  cachedTypes = types;
+  cachedFooter = String(distance) + "m " + cardinals[direction] + " ^_^";
+  contentHeight = tft.getCursorY();
+  lastScrollY = 0;
+}
+
+
+// scrolls by shifting curr entry by offset
+void drawEntryScrolled(int offset) {
+  tft.fillScreen(TFT_BLACK);
+  tft.setCursor(0, -offset);
+  tft.setTextWrap(true, false);
+  tft.setTextColor(TFT_ORANGE);
+  tft.setTextSize(2);
+  tft.println("you're near a ...");
+  tft.println();
+
+  for (int i = 0; i < cachedTypes.length(); i++) {
+    String name = String(cachedTypes[i]["common_names"]["en"][0]);
+    String scientific_name = String(cachedTypes[i]["scientific_names"][0]);
+    String notes = String(cachedTypes[i]["notes"]);
+
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(1);
+    tft.println(name + "!");
+    tft.setTextSize(1);
+    tft.setTextColor(TFT_GREEN);
+    tft.println("(" + scientific_name + ")");
+    tft.println(notes);
+  }
+
+  tft.setTextColor(TFT_ORANGE);
+  tft.setTextSize(2);
+  tft.println(cachedFooter);
+}
+
+
+// maps pot value to scroll offset
+// 0 -> 4095: scrolled further down
+void handlePotScroll(int potVal) {
+  static float smoothed = -1;
+  if (smoothed < 0) {
+    smoothed = potVal;
+  }
+  // filter ADC noise
+  smoothed = smoothed * 0.8f + potVal * 0.2f;
+
+  int maxScroll = contentHeight - tft.height();
+  if (maxScroll <= 0) {
+    return;
+  }
+
+  int newScroll = (int)(smoothed * maxScroll / 4095.0f);
+  newScroll = constrain(newScroll, 0, maxScroll);
+
+  // small deadband so jitter doesn't cause constant redraws
+  // but always allow landing exactly on the top/bottom
+  int diff = abs(newScroll - lastScrollY);
+  if (diff >= 3 || (diff > 0 && (newScroll == 0 || newScroll == maxScroll))) {
+    drawEntryScrolled(newScroll);
+    lastScrollY = newScroll;
+  }
 }
 
 
@@ -200,6 +272,7 @@ void loop() {
   // if (change in potVal), then scroll screen down or up accordingly
   // pot values: [0, 4095]
   int potVal = analogRead(POT_PIN);
+  handlePotScroll(potVal);
 
   // TODO: ultrasonic distance sensor functionality
   // if detected within < 5 cm range, switch to view mode
