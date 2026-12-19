@@ -4,21 +4,22 @@
 #include <Arduino_JSON.h>
 #include <TinyGPS++.h>
 #include <ESP32Servo.h>
+#include <Arduino.h>
+#include <WifiLocation.h>
 
 const char* ssid = "";
 const char* password = "";
+const char* googleApiKey = "";
 
 #define BUTTON_LEFT 0
 #define BUTTON_RIGHT 35
-#define PIN_SG90 27
-#define POT_PIN 13
+#define PIN_SG90 2
+#define POT_PIN 36
 
 #define PWM_FREQ_HZ   50 // PWM signal frequency required for sg90 servos
 #define PULSE_MIN_US  500 
 #define PULSE_MAX_US  2400
 #define PERIOD_US     (1000000UL / PWM_FREQ_HZ)
-
-#define LOCATION_GOOGLE_KEY ""
 
 volatile bool leftButtonPressed = false;
 volatile bool rightButtonPressed = false;
@@ -37,6 +38,8 @@ int lastScrollY = 0;
 TFT_eSPI tft = TFT_eSPI();
 HTTPClient http;
 Servo servo;
+WifiLocation location (googleApiKey);
+
 
 void setup() {
   Serial.begin(115200);
@@ -55,58 +58,86 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(BUTTON_RIGHT), pressedRightButton, FALLING);
 
   // connect to wifi
+  WiFi.mode(WIFI_STA);
   WiFi.begin(ssid, password);
   while (WiFi.status() != WL_CONNECTED) {
     delay(1000);
-    Serial.println("Connecting to WiFi...");
+    Serial.print("Attempting to connect to WPA SSID: ");
+    Serial.println(ssid);
+    Serial.print("Status = ");
+    Serial.println(WiFi.status());
   }
 
   Serial.println("Connected to WiFi network!");
-  unsigned long startTime = millis();
+  setClock ();
 
-  if (WiFi.status() == WL_CONNECTED) {
-    // TODO: get gps location
-    lat = 40.810586;
-    lng = -73.962157;
+  // get gps location
+  int locStatus = -1;
+  
+  while (locStatus != 0) {
+    location_t loc = location.getGeoFromWiFi();
+    lat = loc.lat;
+    lng = loc.lon;
+    Serial.println("Location: " + String (lat, 7) + "," + String (lng, 7));
+    Serial.println("Accuracy: " + String (loc.accuracy));
+    Serial.println("Result: " + location.wlStatusStr (location.getStatus ()));
+    locStatus = location.getStatus();
+  }
 
-    // get location list from API
-    String loc_url = "https://fallingfruit.org/api/0.3/locations";
-    String bounds = "?bounds=" + String(lat - 0.005, 6) + "%2C" + String(lng - 0.005, 6) + "|" +
-                    String(lat + 0.005, 6) + "%2C" + String(lng + 0.005, 6) + 
-                    "&center=" + String(lat, 6) + "," + String(lng, 6);
-    String loc_params = "&muni=true&invasive=false&limit=100&offset=0&photo=false&count=false";
+  // get location list from API
+  String locUrl = "https://fallingfruit.org/api/0.3/locations";
+  String bounds = "?bounds=" + String(lat - 0.5, 6) + "%2C" + String(lng - 0.5, 6) + "|" +
+                  String(lat + 0.5, 6) + "%2C" + String(lng + 0.5, 6) + 
+                  "&center=" + String(lat, 6) + "," + String(lng, 6);
+  String locParams = "&muni=true&invasive=false&limit=100&offset=0&photo=false&count=false";
 
-    http.begin(loc_url + bounds + loc_params);
-    http.addHeader("Accept", "application/json");
-    http.addHeader("x-api-key", "AKDJGHSD");
+  http.begin(locUrl + bounds + locParams);
+  http.addHeader("Accept", "application/json");
+  http.addHeader("x-api-key", "AKDJGHSD");
 
-    if (http.GET() == 200) {
-      String response = http.getString();
-      responseJSON = JSON.parse(response);
+  if (http.GET() == 200) {
+    String response = http.getString();
+    responseJSON = JSON.parse(response);
 
-      if (JSON.typeof(responseJSON) == "undefined") {
-        Serial.println("Parsing input failed!");
-        return;
-      }
-
-      if (responseJSON.length() == 0) {
-        tft.print("No fruit nearby!");
-        return;
-      }
-
-      Serial.println(responseJSON);
-      http.end();
-      fetchEntry(curr);
-    }
-    else {
-      http.end();
-      Serial.println("GET failed!");
+    if (JSON.typeof(responseJSON) == "undefined") {
+      Serial.println("Parsing input failed!");
+      return;
     }
 
+    if (responseJSON.length() == 0) {
+      tft.setTextSize(2);
+      tft.print("No fruit nearby!");
+      return;
+    }
+
+    Serial.println("Response: " + response);
+    http.end();
+    fetchEntry(curr);
   }
   else {
-    Serial.println("WiFi not connected");
+    http.end();
+    Serial.println("GET failed!");
   }
+}
+
+
+// Set time via NTP, as required for x.509 validation
+// from WifiLocation/googleLocation
+void setClock () {
+    configTime (0, 0, "pool.ntp.org", "time.nist.gov");
+
+    Serial.print ("Waiting for NTP time sync: ");
+    time_t now = time (nullptr);
+    while (now < 8 * 3600 * 2) {
+        delay (500);
+        Serial.print (".");
+        now = time (nullptr);
+    }
+    struct tm timeinfo;
+    gmtime_r (&now, &timeinfo);
+    Serial.print ("\n");
+    Serial.print ("Current time: ");
+    Serial.print (asctime (&timeinfo));
 }
 
 
@@ -123,8 +154,7 @@ void fetchEntry(int index) {
   double degrees = TinyGPSPlus::courseTo(lat, lng, entry_lat, entry_lng);
   int direction = (int)((degrees + 45.0) / 90.0) % 4;
 
-  // TODO: reconfigure these
-  int angles[4] = {20, 0, 180, 45};
+  int angles[4] = {90, 0, 180, 135};
   String cardinals[4] = {"north", "east", "south", "west"};
 
   // get plant type info
@@ -162,24 +192,33 @@ void fetchEntry(int index) {
     String notes = String(types[i]["notes"]);
 
     tft.setTextColor(TFT_WHITE);
-    tft.setTextSize(1);
+    tft.setTextSize(2);
     tft.println(name + "!");
     tft.setTextSize(1);
     tft.setTextColor(TFT_GREEN);
     tft.println("(" + scientific_name + ")");
     tft.println(notes);
+    tft.println();
   }
 
   tft.setTextColor(TFT_ORANGE);
   tft.setTextSize(2);
-  tft.println(String(distance) + "m " + cardinals[direction] + " ^_^");
+  String printed = "";
+  if (distance > 1000) {
+    distance = distance / 1000;
+    printed = String(distance) + "km " + cardinals[direction] + " ^_^";
+  }
+  else {
+    printed = String(distance) + "m " + cardinals[direction] + " ^_^";
+  }
+  tft.println(printed);
 
   // move servo motor according to direction
   servo.write(angles[direction]);
 
   // cache current screen
   cachedTypes = types;
-  cachedFooter = String(distance) + "m " + cardinals[direction] + " ^_^";
+  cachedFooter = printed;
   contentHeight = tft.getCursorY();
   lastScrollY = 0;
 }
@@ -201,12 +240,13 @@ void drawEntryScrolled(int offset) {
     String notes = String(cachedTypes[i]["notes"]);
 
     tft.setTextColor(TFT_WHITE);
-    tft.setTextSize(1);
+    tft.setTextSize(2);
     tft.println(name + "!");
     tft.setTextSize(1);
     tft.setTextColor(TFT_GREEN);
     tft.println("(" + scientific_name + ")");
     tft.println(notes);
+    tft.println();
   }
 
   tft.setTextColor(TFT_ORANGE);
@@ -217,26 +257,34 @@ void drawEntryScrolled(int offset) {
 
 // maps pot value to scroll offset
 // 0 -> 4095: scrolled further down
-void handlePotScroll(int potVal) {
+void scroll(int potVal) {
   static float smoothed = -1;
+  static int lastStep = 0;
+
   if (smoothed < 0) {
     smoothed = potVal;
+    lastStep = potVal / 100;
   }
   // filter ADC noise
   smoothed = smoothed * 0.8f + potVal * 0.2f;
+
+  // preset to 100 pot values / step
+  int step = (int)smoothed / 100;
+  if (step == lastStep) {
+    return;
+  }
+
+  int d = step - lastStep;
+  lastStep = step;
 
   int maxScroll = contentHeight - tft.height();
   if (maxScroll <= 0) {
     return;
   }
 
-  int newScroll = (int)(smoothed * maxScroll / 4095.0f);
-  newScroll = constrain(newScroll, 0, maxScroll);
-
-  // small deadband so jitter doesn't cause constant redraws
-  // but always allow landing exactly on the top/bottom
-  int diff = abs(newScroll - lastScrollY);
-  if (diff >= 3 || (diff > 0 && (newScroll == 0 || newScroll == maxScroll))) {
+  // preset to 8 pixels / step
+  int newScroll = constrain(lastScrollY + d * 8, 0, maxScroll);
+  if (newScroll != lastScrollY) {
     drawEntryScrolled(newScroll);
     lastScrollY = newScroll;
   }
@@ -272,7 +320,7 @@ void loop() {
   // if (change in potVal), then scroll screen down or up accordingly
   // pot values: [0, 4095]
   int potVal = analogRead(POT_PIN);
-  handlePotScroll(potVal);
+  scroll(potVal);
 
   // TODO: ultrasonic distance sensor functionality
   // if detected within < 5 cm range, switch to view mode
