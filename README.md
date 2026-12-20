@@ -15,7 +15,7 @@ https://github.com/user-attachments/assets/8c99414c-5af2-40a1-bf6e-dfb3cdf71729
 Displays one location entry at a time, which may include multiple types of fruit. For each fruit, displays name, scientific name, and notes (if available). If the entries cannot all fit on the screen at once, the potentiometer can be used to scroll down.
 
 #### View mode
-Displays pixel art drawing (!) of the first fruit entry for that location. Only a select number of fruits have associated pixel art, so this may not display for every entry.
+Displays pixel art drawing (!) of the first fruit entry for that location. Only a select number of fruits have associated pixel art, so this may not display for every entry. The png files for these images can be previewed in `images/pngs`!
 
 
 Requirements

@@ -9,10 +9,14 @@
 #include "SR04.h"
 #include <map>
 #include "images/rosemary.h"
+#include "images/pawpaw.h"
+#include "images/wineberry.h"
+#include "images/blackberry.h"
+#include "images/blueberry.h"
 
-const char* ssid = "NetSafe6868";
-const char* password = "huskysparrow268";
-const char* googleApiKey = "AIzaSyA0YYiX6SpdqppGV8XaLO8SP8j2BMuHOrQ";
+const char* ssid = "";
+const char* password = "";
+const char* googleApiKey = "";
 
 #define BUTTON_LEFT 0
 #define BUTTON_RIGHT 35
@@ -31,7 +35,6 @@ volatile bool rightButtonPressed = false;
 bool isView;
 double lat;
 double lng;
-double acc;
 int curr = 0;
 String currType = "";
 long lastDist;
@@ -51,14 +54,13 @@ SR04 sr04 = SR04(ECHO_PIN,TRIG_PIN);
 
 // fruit entry name, header file name
 std::map<String, const uint16_t*> imgPresets = {
-                              {"Rosemary", rosemary}/*,
+                              {"Rosemary", rosemary},
                               {"Japanese wineberry", wineberry},
                               {"paw-paw", pawpaw},
                               {"Blueberry", blueberry},
-                              {"hairy mountain mint", mint},
-                              {"Mint", mint},
                               {"Blackberry", blackberry},
-                              {"Dewberry", dewberry}*/};
+                              {"Dewberry", blackberry},
+                              {"Black raspberry", blackberry}};
 
 
 void setup() {
@@ -98,9 +100,14 @@ void setup() {
     location_t loc = location.getGeoFromWiFi();
     lat = loc.lat;
     lng = loc.lon;
-    Serial.println("Location: " + String (lat, 7) + "," + String (lng, 7));
-    Serial.println("Accuracy: " + String (loc.accuracy));
-    Serial.println("Result: " + location.wlStatusStr (location.getStatus ()));
+    Serial.print("Location: ");
+    Serial.print(String(lat, 7));
+    Serial.print(",");
+    Serial.println(String(lng, 7));
+    Serial.print("Accuracy: ");
+    Serial.println(String (loc.accuracy));
+    Serial.print("Result: ");
+    Serial.print(location.wlStatusStr(location.getStatus()));
     locStatus = location.getStatus();
   }
 
@@ -130,7 +137,6 @@ void setup() {
       return;
     }
 
-    Serial.println("Response: " + response);
     http.end();
     fetchEntry(curr);
   }
@@ -168,12 +174,12 @@ void fetchEntry(int index) {
   JSONVar entry = responseJSON[index];
 
   String id = String(entry["id"]);
-  double entry_lng = (double)(entry["lng"]);
-  double entry_lat = (double)(entry["lat"]);
+  double entryLng = (double)(entry["lng"]);
+  double entryLat = (double)(entry["lat"]);
   JSONVar type_ids = entry["type_ids"];
   
-  double distance  = TinyGPSPlus::distanceBetween(lat, lng, entry_lat, entry_lng);
-  double degrees = TinyGPSPlus::courseTo(lat, lng, entry_lat, entry_lng);
+  double distance  = TinyGPSPlus::distanceBetween(lat, lng, entryLat, entryLng);
+  double degrees = TinyGPSPlus::courseTo(lat, lng, entryLat, entryLng);
   int direction = (int)((degrees + 45.0) / 90.0) % 4;
 
   int angles[4] = {90, 0, 180, 135};
@@ -181,10 +187,10 @@ void fetchEntry(int index) {
 
   // get plant type info
   JSONVar types = JSON.parse("[]");
-  String type_url = "https://fallingfruit.org/api/0.3/types/";
+  String typeUrl = "https://fallingfruit.org/api/0.3/types/";
   
   for (int t = 0; t < type_ids.length(); t++) {
-    http.begin(type_url + String((int)type_ids[t]));
+    http.begin(typeUrl + String((int)type_ids[t]));
     http.addHeader("Accept", "application/json");
     http.addHeader("x-api-key", "AKDJGHSD");
 
@@ -265,7 +271,7 @@ void displaySprite(String type) {
     tft.pushImage(0, 50, 240, 80, imgPresets[type]);
   }
   else {
-    tft.setCursor(0, tft.height() / 2 - 10);
+    tft.setCursor(0, tft.height() / 2 - 15);
     tft.println("no image available");
     tft.print(":(");
   }
@@ -340,12 +346,12 @@ void scroll(int potVal) {
 
 
 void pressedLeftButton() {
-  leftButtonPressed = true;
+  leftButtonPressed = !isView;
 }
 
 
 void pressedRightButton() {
-  rightButtonPressed = true;
+  rightButtonPressed = !isView;
 }
 
 
