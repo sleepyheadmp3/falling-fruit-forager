@@ -63,8 +63,8 @@ Setup
 1) ``git clone`` this repo and open ``falling-fruit-forager.ino`` in Arduino
 2) Install any library dependencies listed above
 3) Obtain an API key from the Google Maps Geolocation API by following the steps [here](https://developers.google.com/maps/documentation/geolocation/intro)
-4) Edit line 12 in ``falling-fruit-forager.ino`` to include your own Google Maps API key
-5) Edit lines 10 and 11 in ``falling-fruit-forager.ino`` to include your own WiFi credentials in the two strings
+4) Edit line 13 in ``falling-fruit-forager.ino`` to include your own Google Maps API key
+5) Edit lines 11 and 12 in ``falling-fruit-forager.ino`` to include your own WiFi credentials in the two strings
 
 
 <img width="284" height="180" alt="credentials" src="https://github.com/user-attachments/assets/6290ea1b-22cf-4cdc-b377-3821f7ac7a19" />

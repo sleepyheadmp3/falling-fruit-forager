@@ -7,6 +7,8 @@
 #include <Arduino.h>
 #include <WifiLocation.h>
 #include "SR04.h"
+#include <map>
+#include "images/rosemary.h"
 
 const char* ssid = "NetSafe6868";
 const char* password = "huskysparrow268";
@@ -47,16 +49,16 @@ Servo servo;
 WifiLocation location (googleApiKey);
 SR04 sr04 = SR04(ECHO_PIN,TRIG_PIN);
 
-const String presetImgs[10] = {"Rosemary",
-                              "Japanese wineberry",
-                              "Autumn-olive",
-                              "eastern American black walnut",
-                              "paw-paw",
-                              "Blueberry",
-                              "hairy mountain mint",
-                              "Blackberry",
-                              "Dewberry",
-                              "Black raspberry"};
+// fruit entry name, header file name
+std::map<String, const uint16_t*> imgPresets = {
+                              {"Rosemary", rosemary}/*,
+                              {"Japanese wineberry", wineberry},
+                              {"paw-paw", pawpaw},
+                              {"Blueberry", blueberry},
+                              {"hairy mountain mint", mint},
+                              {"Mint", mint},
+                              {"Blackberry", blackberry},
+                              {"Dewberry", dewberry}*/};
 
 
 void setup() {
@@ -250,27 +252,17 @@ void fetchEntry(int index) {
 
 // in view mode, displays pixel art of the first fruit @ that location
 void displaySprite(String type) {
-  bool hasPreset = false;
-  for (int i = 0; i < 10; i++) {
-    if (type == presetImgs[i]) {
-      hasPreset = true;
-    }
-  }
-
   tft.fillScreen(TFT_BLACK);
   tft.setTextSize(2);
   tft.setTextColor(TFT_ORANGE);
 
-  if (hasPreset) {
+  if (imgPresets.find(type) != imgPresets.end()) {
     tft.setCursor(0, 0);
     tft.println("wow!");
     tft.print("a ");
     tft.setTextColor(TFT_WHITE);
     tft.println(type + "!");
-    // display pixel img
-
-
-
+    tft.pushImage(0, 50, 240, 80, imgPresets[type]);
   }
   else {
     tft.setCursor(0, tft.height() / 2 - 10);
