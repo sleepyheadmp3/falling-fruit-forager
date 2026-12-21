@@ -18,6 +18,7 @@ Displays one location entry at a time, which may include multiple types of fruit
 #### View mode
 Displays pixel art drawing (!) of the first fruit entry for that location. Only a select number of fruits have associated pixel art, so this may not display for every entry. The png files for these images can be previewed in `images/pngs`!
 
+<img width="240" height="80" alt="blackberry" src="https://github.com/user-attachments/assets/9d63069f-4203-41ae-adcf-01e169bb47d7" />
 <img width="240" height="80" alt="rosemary" src="https://github.com/user-attachments/assets/56431aa6-d20d-47af-ae84-3a6cf23c79c1" />
 <img width="240" height="80" alt="blueberry" src="https://github.com/user-attachments/assets/f8fe6ee8-a045-47fb-ba20-b9fe24446f02" />
 <img width="240" height="80" alt="pawpaw" src="https://github.com/user-attachments/assets/b0ef3dee-9012-4890-9f46-fed2ddf77d86" />
